@@ -31,7 +31,7 @@
 | Windows Event Log 怎麼用在鑑識 | [欄位與 Event ID 判讀](notes/04-log-analysis.md) → [Windows 多主機演練](labs/01-windows-multi-host.md) |
 | 防守基線與事件管理 | [系統安全強化](notes/01-system-hardening.md) → [駭侵路徑分析](notes/02-investigation-method.md) → [NIST 事件應處](notes/03-incident-response.md) |
 | 準備 CEH 或 RHCSA | [CEH 筆試心得](certifications/ceh-v13-experience.md) → [CEH 複習筆記](certifications/ceh-v13-study-notes.md)／[CEH Practical](certifications/ceh-practical-experience.md)；Linux 另看 [RHCSA](certifications/rhcsa-study-notes.md) |
-| 看實際做過的工具與專案 | [EventLens、Nessus 報表與強化學習實驗](projects/README.md) |
+| 看實際做過的工具與專案 | [EventLens、Nessus 報表、LINE 複習工具與強化學習實驗](projects/README.md) |
 
 ## 完整章節
 
@@ -74,6 +74,7 @@
 | **EventLens** | 將 Windows 登入、檔案共享與網路事件放在同一個調查視圖，回溯線索來源。 |
 | **Nessus Vulnerability Dashboard** | 整理掃描匯出，查看弱點、CVE 分布及不同掃描批次的變化。 |
 | **NessusToReportExcel** | 把掃描結果轉成可以依主機或弱點分群的修補追蹤表。 |
+| **CEH-robot** | 用 LINE、Google Sheets 與 Apps Script 做成可自行部署的複習工具，支援出題、錯題回顧與表單測驗。 |
 | **Reinforcement Playground** | 用貪食蛇比較 DQN、DDQN 的策略學習，屬於演算法教學實驗。 |
 
 ## 我怎麼整理這份筆記
