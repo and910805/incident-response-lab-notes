@@ -2,7 +2,7 @@
 
 [回筆記總目錄](../README.md)
 
-這頁連回原始專案，讓**課堂筆記**、**可操作的防禦工具**與**演算法實驗**分開。每個專案只列目前能在原 repo 核對到的用途。
+這頁連回原始專案，讓**課堂筆記**、**防禦工具**、**教學工具**與**演算法實驗**分開。每個專案只列目前能在原 repo 核對到的用途。
 
 ## 數位鑑識與事件應處
 
@@ -16,6 +16,11 @@
 
 ### [NessusToReportExcel](https://github.com/and910805/NessusToReportExcel)
 把 Nessus CSV 轉成可追蹤的 Excel 格式：可以從弱點找受影響主機，也可以從主機看要修的項目。與 Dashboard 分工：前者做日常派工與追蹤，後者看整體分布與變化。
+
+## 教學與複習工具
+
+### [CEH-robot](https://github.com/and910805/CEH-robot)
+用 LINE、Google Sheets 與 Apps Script 串起出題、作答、錯題回顧，也可產生 Google Forms 小測驗。原始專案示範如何自行部署，不提供代管服務或官方考題；練習素材請使用自編或有權使用的內容。設計背景可見 [CEH v13 筆試心得](../certifications/ceh-v13-experience.md)。
 
 ## 演算法與學習實驗
 
