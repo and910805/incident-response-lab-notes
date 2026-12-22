@@ -1,15 +1,57 @@
 # 資安學習筆記｜Cybersecurity Field Notes
 
-**從系統強化、Windows 事件鑑識，到雲端資安事件調查。**
+**從系統強化、Windows 事件鑑識，到雲端資安事件調查。**<br>
+*Defensive notes on system hardening, Windows forensics and cloud incident investigation. Written in Traditional Chinese.*
 
 這裡整理我的課堂筆記、實機演練、證照準備與研究工具。尤其是事件調查，我會把 **怎麼查、看到什麼、能下什麼結論** 分開寫，讓讀者不只看結果，也能沿著證據走一遍。
 
-[代表案例](#代表案例) · [閱讀路線](#閱讀路線) · [完整章節](#完整章節) · [研究與工具](#研究與工具)
-
 > [!NOTE]
-> 課堂演練不是真實事故公告。公開版保留調查推理、相對時間軸、重畫的架構圖與原創例子；原始日誌、考場帳密、個資與受限教材仍留在原筆記。HackMD 原文未移動。
+> **課堂演練不是真實事故公告。** 公開版保留調查推理、相對時間軸、重畫的架構圖與原創例子，不收錄原始日誌、考場帳密、個資與受限教材。HackMD 原文未移動。
+
+## 目錄
+
+| 章節 | Section |
+| :--- | :--- |
+| [調查流程](#調查流程) | From evidence to incident review |
+| [演練與真實事件](#演練與真實事件) | Exercises vs. real incidents |
+| [代表案例](#代表案例) | Featured cases |
+| [閱讀路線](#閱讀路線) | Reading paths |
+| [完整章節](#完整章節) | All notes |
+| [研究與工具](#研究與工具) | Research and tools |
+| [我怎麼整理這份筆記](#我怎麼整理這份筆記) | How these notes are written |
+
+## 調查流程
+
+從一則告警走到事件檢討，中間最常卡住的是證據夠不夠支持結論。不夠時，先記下缺口，再回到時間軸補查。
+
+```mermaid
+flowchart TD
+    A["告警或異常<br/>Alert"] --> B["保全證據<br/>Preserve evidence"]
+    B --> C["建立時間軸<br/>Build timeline"]
+    C --> D["關聯不同來源<br/>Correlate sources"]
+    D --> E{"證據足以支持結論？<br/>Enough evidence?"}
+    E -->|"否 No"| F["記錄缺口與待驗證項目<br/>Record gaps"]
+    F --> C
+    E -->|"是 Yes"| G["界定影響範圍<br/>Scope impact"]
+    G --> H["圍堵與復原<br/>Contain and recover"]
+    A -.->|"急迫時先行 If urgent"| H
+    H --> I["驗收<br/>Verify"]
+    I --> J["事件檢討<br/>Incident review"]
+```
+
+這是示意流程，不是某一起事件的紀錄。圍堵不必等所有結論確定；隔離和採證怎麼取捨，見 [資安事件應處生命週期](notes/03-incident-response.md)。
+
+## 演練與真實事件
+
+| | 課堂演練 Exercise | 真實事件 Real incident |
+| :--- | :--- | :--- |
+| **在這份筆記裡** | 「代表案例」的兩則調查 | 不發布未公開的真實事故；判讀已公開的案例時，用 [公開案例判讀檢查表](reference/public-case-reading.md) |
+| **適合拿來** | 練習查證順序、關聯欄位與結論寫法 | 比對公開來源寫明的時間、受影響服務與停機範圍 |
+| **不能拿來** | 推論任何真實組織曾經受害，或當成事故統計 | 用演練的結論，補上公開來源沒有寫的細節 |
 
 ## 代表案例
+
+以下兩則都是去識別化的課堂演練，文中的「事件」指演練情境。
 
 ### ① 下載站突然一排 500：是網站壞了，還是檔案讀不到？
 
@@ -25,9 +67,17 @@
 
 ## 閱讀路線
 
+**第一次來，建議照這個順序：**
+
+1. 先讀 [S3 下載服務事件](labs/02-s3-download-outage.md)，看一個案例怎麼從現象查到結論。
+2. 再讀 [駭侵路徑分析](notes/02-investigation-method.md)，了解時間軸和跨主機關聯怎麼做。
+3. 最後打開 [證據工作表](reference/evidence-worksheet.md)，用自己的練習題填一次。
+
+**已經有明確目標，就從這裡挑：**
+
 | 如果你想看… | 建議順序 |
 | :--- | :--- |
-| 一個完整的資安事件調查 | [S3 下載服務事件](labs/02-s3-download-outage.md) → [證據工作表](reference/evidence-worksheet.md) |
+| 一個完整的事件調查演練 | [S3 下載服務事件](labs/02-s3-download-outage.md) → [證據工作表](reference/evidence-worksheet.md) |
 | Windows Event Log 怎麼用在鑑識 | [欄位與 Event ID 判讀](notes/04-log-analysis.md) → [Windows 多主機演練](labs/01-windows-multi-host.md) |
 | 防守基線與事件管理 | [系統安全強化](notes/01-system-hardening.md) → [駭侵路徑分析](notes/02-investigation-method.md) → [NIST 事件應處](notes/03-incident-response.md) |
 | 準備 CEH 或 RHCSA | [CEH 筆試心得](certifications/ceh-v13-experience.md) → [CEH 複習筆記](certifications/ceh-v13-study-notes.md)／[CEH Practical](certifications/ceh-practical-experience.md)；Linux 另看 [RHCSA](certifications/rhcsa-study-notes.md) |
