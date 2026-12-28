@@ -1,144 +1,78 @@
-# 資安學習筆記｜Cybersecurity Field Notes
+<!-- header:start -->
+<h1 align="center">資安學習筆記｜Cybersecurity Field Notes</h1>
+<!-- header:end -->
 
-**從系統強化、Windows 事件鑑識，到雲端資安事件調查。**<br>
-*Defensive notes on system hardening, Windows forensics and cloud incident investigation. Written in Traditional Chinese.*
+寫給正在學資安的人：系統強化、Windows 鑑識和雲端事件調查的筆記。兩個調查案例都寫明證據支持到哪裡、哪些結論還不能下。
 
-這裡整理我的課堂筆記、實機演練、證照準備與研究工具。尤其是事件調查，我會把 **怎麼查、看到什麼、能下什麼結論** 分開寫，讓讀者不只看結果，也能沿著證據走一遍。
+*Study notes in Traditional Chinese on system hardening, Windows forensics and cloud incident investigation, plus CEH and RHCSA preparation. The two investigation cases are anonymized classroom exercises, not real incidents. Each one separates what the logs show, what that supports, and what is still unproven.*
 
-> [!NOTE]
-> **以下案例皆為課堂演練。** 公開版保留調查推理、相對時間軸、重畫的架構圖與原創例子，不收錄原始日誌、考場帳密、個資與受限教材。HackMD 原文未移動。
+## 例子：下載站大量回傳 500，是網站壞了，還是檔案讀不到？
 
-## 先讀一場調查演練
+這是去識別化的課堂演練，不是真實事故。檔案放在 Amazon S3，查完之後，報告可以寫到哪裡？
 
-**下載站突然連續回傳 HTTP 500，怎麼判斷是哪裡出了問題？**
-
-在這場去識別化的課堂演練裡，我對照 CloudTrail 和部署紀錄，查出 S3 物件遭到覆寫，接著追查哪些讀取請求失敗。至於檔案是否曾經外流，還需要其他證據才能判斷。
-
-[跟著時間軸讀完 S3 案例](labs/02-s3-download-outage.md) · [用證據工作表整理你的判斷](reference/evidence-worksheet.md) · [改看 Windows 多主機案例](labs/01-windows-multi-host.md)
-
-## 目錄
-
-| 章節 | Section |
-| :--- | :--- |
-| [調查流程](#調查流程) | From evidence to incident review |
-| [演練與真實事件](#演練與真實事件) | Exercises vs. real incidents |
-| [代表案例](#代表案例) | Featured cases |
-| [閱讀路線](#閱讀路線) | Reading paths |
-| [完整章節](#完整章節) | All notes |
-| [研究與工具](#研究與工具) | Research and tools |
-| [我怎麼整理這份筆記](#我怎麼整理這份筆記) | How these notes are written |
-
-## 調查流程
-
-從一則告警走到事件檢討，中間最常卡住的是證據夠不夠支持結論。不夠時，先記下缺口，再回到時間軸補查。
-
-```mermaid
-flowchart TD
-    A["告警或異常<br/>Alert"] --> B["保全證據<br/>Preserve evidence"]
-    B --> C["建立時間軸<br/>Build timeline"]
-    C --> D["關聯不同來源<br/>Correlate sources"]
-    D --> E{"證據足以支持結論？<br/>Enough evidence?"}
-    E -->|"否 No"| F["記錄缺口與待驗證項目<br/>Record gaps"]
-    F --> C
-    E -->|"是 Yes"| G["界定影響範圍<br/>Scope impact"]
-    G --> H["圍堵與復原<br/>Contain and recover"]
-    A -.->|"急迫時先行 If urgent"| H
-    H --> I["驗收<br/>Verify"]
-    I --> J["事件檢討<br/>Incident review"]
-```
-
-這是示意流程，不是某一起事件的紀錄。圍堵不必等所有結論確定；隔離和採證怎麼取捨，見 [資安事件應處生命週期](notes/03-incident-response.md)。
-
-## 演練與真實事件
-
-| | 課堂演練 Exercise | 真實事件 Real incident |
+| 看到什麼 | 能下什麼結論 | 還不能下結論 |
 | :--- | :--- | :--- |
-| **在這份筆記裡** | 「代表案例」的兩則調查 | 不發布未公開的真實事故；判讀已公開的案例時，用 [公開案例判讀檢查表](reference/public-case-reading.md) |
-| **適合拿來** | 練習查證順序、關聯欄位與結論寫法 | 比對公開來源寫明的時間、受影響服務與停機範圍 |
-| **不能拿來** | 推論任何真實組織曾經受害，或當成事故統計 | 用演練的結論，補上公開來源沒有寫的細節 |
+| 檔案先被加密覆寫；之後讀取同一個檔案遭拒，下載站回傳 500 | 500 可以用儲存端拒絕讀取來解釋，不能只當成網站當機 | 是誰覆寫的、權限怎麼拿到的 |
+| 396 個檔案被覆寫，其中 313 個有讀取失敗的紀錄 | 下載服務受影響，也就是可用性受損 | 其餘 83 個檔案是否正常、資料有沒有外流 |
+| Windows 端點在同一時段出現新服務和規律的對外連線 | 端點有可疑活動，兩者的關聯待驗證 | 連線是不是新服務發出的、有沒有傳出憑證 |
 
-## 代表案例
+**第一次來，從這篇開始：[從下載站 500 追到雲端物件覆寫](labs/02-s3-download-outage.md)**。裡面有架構圖、時間軸、證據表和復原步驟。
 
-以下兩則都是去識別化的課堂演練，文中的「事件」指演練情境。
-
-### ① 下載站突然一排 500：是網站壞了，還是檔案讀不到？
-
-從 CloudTrail 找出異常物件寫入，對照 **物件覆寫 → 讀取遭拒 → 下載站回傳 500**，再用防火牆、GitLab Job 和 Runner 紀錄界定異常工作的來源。案例把「被覆寫」、「觀測到讀取失敗」和「是否曾外流」分開，不用一個數字概括全部影響。
-
-→ [閱讀 S3 下載服務事件：架構圖、時間軸、證據與復原方案](labs/02-s3-download-outage.md)
-
-### ② 檔案主機告警：有共享權限檢查，就代表有人把檔案拿走嗎？
-
-從目的端的登入與共享事件往回找來源工作站，再比對程序、服務、檔案建立與憑證稽核。同時保留兩個關鍵限制：**共用權限檢查不等於實際傳輸；本機日誌被清除後，當地缺紀錄也不等於事情沒發生。**
-
-→ [閱讀 Windows 多主機鑑識：從檔案主機回查到身分服務](labs/01-windows-multi-host.md)
+Windows 案例也這樣寫：共用資料夾出現權限檢查，不等於檔案被拿走；本機日誌被清除後查不到紀錄，也不等於沒發生過。見 [Windows 多主機事件時間軸](labs/01-windows-multi-host.md)。
 
 ## 閱讀路線
 
-**第一次練習時，可以依序完成這三步。**
+- **想學怎麼查一起事件**：[S3 案例](labs/02-s3-download-outage.md) → [駭侵路徑分析](notes/02-investigation-method.md) → 拿自己的練習題填一次 [調查工作表](reference/evidence-worksheet.md)
+- **工作上要顧 Windows 主機**：[日誌判讀](notes/04-log-analysis.md) → [Windows 案例](labs/01-windows-multi-host.md) → [系統安全強化](notes/01-system-hardening.md) → [事件應處](notes/03-incident-response.md)
+- **準備 CEH 或 RHCSA**：[CEH 筆試心得](certifications/ceh-v13-experience.md) → [CEH 複習筆記](certifications/ceh-v13-study-notes.md) → [CEH Practical 心得](certifications/ceh-practical-experience.md)；Linux 讀 [RHCSA 筆記](certifications/rhcsa-study-notes.md)
 
-1. 先讀 [S3 下載服務事件](labs/02-s3-download-outage.md)，看一個案例怎麼從現象查到結論。
-2. 再讀 [駭侵路徑分析](notes/02-investigation-method.md)，了解時間軸和跨主機關聯怎麼做。
-3. 最後打開 [證據工作表](reference/evidence-worksheet.md)，用自己的練習題填一次。
+## 目錄
 
-**已經有明確目標，就從這裡挑：**
+### 課程筆記
 
-| 如果你想看… | 建議順序 |
-| :--- | :--- |
-| 一個完整的事件調查演練 | [S3 下載服務事件](labs/02-s3-download-outage.md) → [證據工作表](reference/evidence-worksheet.md) |
-| Windows Event Log 怎麼用在鑑識 | [欄位與 Event ID 判讀](notes/04-log-analysis.md) → [Windows 多主機演練](labs/01-windows-multi-host.md) |
-| 防守基線與事件管理 | [系統安全強化](notes/01-system-hardening.md) → [駭侵路徑分析](notes/02-investigation-method.md) → [NIST 事件應處](notes/03-incident-response.md) |
-| 準備 CEH 或 RHCSA | [CEH 筆試心得](certifications/ceh-v13-experience.md) → [CEH 複習筆記](certifications/ceh-v13-study-notes.md)／[CEH Practical](certifications/ceh-practical-experience.md)；Linux 另看 [RHCSA](certifications/rhcsa-study-notes.md) |
-| 看實際做過的工具與專案 | [EventLens、Nessus 報表、LINE 複習工具與強化學習實驗](projects/README.md) |
+1. [系統安全強化與 AD 分層](notes/01-system-hardening.md)：Windows 與 Linux 的安全基準（包括 TWGCB）怎麼套用、怎麼確認真的生效，高權限帳號為什麼不能到處登入。
+2. [駭侵路徑分析](notes/02-investigation-method.md)：把一則告警查成可驗證事件的五個步驟，以及各攻擊階段容易誤判的地方。用 MITRE ATT&CK 分類行為，不拿它代替證據。
+3. [資安事件應處生命週期](notes/03-incident-response.md)：依 NIST SP 800-61 Rev. 3 與 CSF 2.0 整理值班時要問的問題，比較隔離、停權和關機的代價。
+4. [防火牆、Web 與 Windows 日誌判讀](notes/04-log-analysis.md)：4624、5145、1102 這類紀錄要看哪些欄位、不能證明什麼，附重寫的事件 XML。
+5. [雲端安全：從共同責任到事件證據](notes/05-cloud-investigation.md)：IaaS、PaaS、SaaS 各由誰管什麼，懷疑金鑰遭人使用時先問哪三件事，每一層日誌答不了什麼問題。
 
-## 完整章節
+### 演練
 
-### 01｜課程筆記：防護、應處與日誌分析
+- [Windows 多主機事件時間軸](labs/01-windows-multi-host.md)：用 EVTX、KAPE 和 Timeline Explorer 比對檔案主機、管理工作站、網站主機和憑證服務，標出接得上和接不上的地方。
+- [從下載站 500 追到雲端物件覆寫](labs/02-s3-download-outage.md)：上面 S3 案例的全文。從 CloudTrail 找出異常寫入，再用防火牆 NAT、GitLab Job 與 Runner 紀錄追到部署環境，最後寫到備份還原怎麼驗收。
+- [picoCTF 鑑識與通用技巧複習](labs/03-picoctf-forensics.md)：怎麼認出檔案的真實格式、確認遮蔽的內容真的移除、說清楚封包紀錄的限制。沒有逐題解答。
 
-| 章節 | 會讀到什麼 |
-| :--- | :--- |
-| [系統安全強化與 AD 分層](notes/01-system-hardening.md) | TWGCB 在 Windows／Linux 的落地、管理帳號分層、GPO 與組態驗收；哪些風險不是單機加固能解決的。 |
-| [駭侵路徑分析](notes/02-investigation-method.md) | 從告警建立時間軸，核對身分、工作階段和跨主機連線；用 MITRE ATT&CK 當分類，不拿它代替證據。 |
-| [資安事件應處生命週期](notes/03-incident-response.md) | NIST SP 800-61 Rev. 3、CSF 2.0 下的準備與應處、RS.MA／RS.AN 分工，以及隔離和採證的取捨。 |
-| [防火牆、Web 與 Windows 日誌判讀](notes/04-log-analysis.md) | NAT 和 VPN 怎麼對、HTTP 成功不代表登入成功、4624／4625／5145 怎麼讀，附重寫的 XML 範例。 |
-| [雲端事件調查與共同責任](notes/05-cloud-investigation.md) | IaaS／PaaS／SaaS 分工；管理、資料、身分與網路日誌各能回答哪一種問題。 |
+### 證照準備
 
-### 02｜實作案例：把不同來源排進同一條時間軸
+- [CEH v13 筆試心得](certifications/ceh-v13-experience.md)（2025/07 通過）：一到一個半月怎麼準備、錯題怎麼分類，以及報名姓名順序填錯的經驗。
+- [CEH v13 複習筆記](certifications/ceh-v13-study-notes.md)：授權範圍、網路協定、身分、Web 安全和縱深防禦的重點，附自我測驗的問題。
+- [CEH Practical／Master 心得](certifications/ceh-practical-experience.md)（2026/03 通過）：考前一週練什麼、遠端考場怎麼適應、提交前要複核什麼。
+- [RHCSA 系統管理筆記](certifications/rhcsa-study-notes.md)：六類 Linux 管理工作各要練什麼、怎麼驗收、重開機後怎麼複核。
 
-- **[Windows 多主機鑑識](labs/01-windows-multi-host.md)**：以 EVTX、KAPE、Timeline Explorer 串接工作站、檔案主機、網站主機與憑證服務。逐段標明確認了什麼和缺哪些欄位。
-- **[S3 下載服務事件](labs/02-s3-download-outage.md)**：比對雲端稽核、下載站錯誤、NAT 和部署紀錄；整理圍堵、備份與還原驗收。
-- **[picoCTF 鑑識複習](labs/03-picoctf-forensics.md)**：從副檔名、檔案結構、中繼資料、遮蔽與封包出發，練習怎麼判斷一份資料能證明什麼。
+### 查表與範本
 
-### 03｜證照與學習紀錄
+- [調查工作表](reference/evidence-worksheet.md)：一筆事件要記的六個欄位、事件摘要範本，以及交付前的檢查清單。
+- [公開案例怎麼讀](reference/public-case-reading.md)：讀別人的事故報告時，分清偵測與隔離的時間、被入侵與被關停的系統、「能存取」與「已存取」。
 
-| 筆記 | 內容 |
-| :--- | :--- |
-| [CEH v13 筆試心得](certifications/ceh-v13-experience.md) | 個人準備時間、怎麼整理錯題、LINE Bot 複習工具的設計想法，以及報名前容易忽略的事。 |
-| [CEH Practical／Master 心得](certifications/ceh-practical-experience.md) | 實作前的練習節奏、遠端考場適應、監考流程和提交複核。 |
-| [CEH v13 複習筆記](certifications/ceh-v13-study-notes.md) | 授權與風險、網路協定、身分、Web 安全、威脅情資與縱深防禦。 |
-| [RHCSA 系統管理筆記](certifications/rhcsa-study-notes.md) | 用網路、套件、權限、排程、儲存和容器分類，重點是設定完如何驗、重開後是否仍生效。 |
+### 相關專案
 
-### 04｜查表與報告模板
+- [研究、教學與實作專案](projects/README.md)：EventLens、兩個 Nessus 報表工具、CEH 複習用的 LINE Bot，以及貪食蛇強化學習實驗。程式碼都在各自的 repo。
 
-- [事件證據與報告工作表](reference/evidence-worksheet.md)：記下原始時間、來源、關聯欄位、結論和下一步，做時間軸或交接時可直接參照。
-- [公開案例判讀檢查表](reference/public-case-reading.md)：分開記偵測與隔離時間、受影響服務與停機範圍，以及憑證「可能可用」和「確實被使用」的證據。
+## 演練與真實事件
 
-## 研究與工具
+Windows 和 S3 兩篇是去識別化的課堂演練，文中的「事件」指演練情境，不是真實事故公告。主機以用途命名，架構圖重新畫過，時間只寫先後順序。這兩篇適合練習查證順序和結論寫法，不能用來推論哪個組織曾經受害，也不能當成事故統計。
 
-完整用途與原始碼連結在 [專案索引](projects/README.md)。這些專案留在各自 repo，這裡不複製或混放程式碼。
-
-| 專案 | 要解決的事 |
-| :--- | :--- |
-| **EventLens** | 將 Windows 登入、檔案共享與網路事件放在同一個調查視圖，回溯線索來源。 |
-| **Nessus Vulnerability Dashboard** | 整理掃描匯出，查看弱點、CVE 分布及不同掃描批次的變化。 |
-| **NessusToReportExcel** | 把掃描結果轉成可以依主機或弱點分群的修補追蹤表。 |
-| **CEH-robot** | 用 LINE、Google Sheets 與 Apps Script 做成可自行部署的複習工具，支援出題、錯題回顧與表單測驗。 |
-| **Reinforcement Playground** | 用貪食蛇比較 DQN、DDQN 的策略學習，屬於演算法教學實驗。 |
+這裡不發布未公開的真實事故，也不收錄原始日誌、考場帳密、個資和受限教材。讀已公開的事故報告時，請搭配 [公開案例怎麼讀](reference/public-case-reading.md)；報告沒寫的細節，不要拿演練的結論去補。
 
 ## 我怎麼整理這份筆記
 
-1. **先寫觀察，再寫判讀。** 一筆日誌代表一個可觀察的動作，不一定能證實實際操作者、意圖或最終影響。
-2. **把證據缺口留下來。** 原始時區、事件來源與查無資料的範圍要記；不能查到的地方標為待驗證。
-3. **從改善走到驗收。** 部署保護不是只貼規則；要查權限是否生效。備份也不是只看成功訊息；要在隔離環境實際還原。
+收到告警後，先保全證據、排出時間軸、比對不同來源，再判斷證據夠不夠支持結論。整份筆記照四個原則寫：
 
-> 本專案會隨可取得的資安筆記逐步補齊，這份索引不代表整個 HackMD 帳號的所有文章都已遷移。
+1. **先寫看到什麼，再寫判讀。** 一筆日誌代表一個可觀察的動作，不一定能證明是誰做的、為什麼做、最後影響到什麼。
+2. **缺的證據要寫出來。** 記下原始時區、紀錄來源和查無資料的範圍；還沒查到的標成「待驗證」，再回到時間軸補查。
+3. **急迫時先止損。** 圍堵不必等所有結論確定。隔離和採證怎麼取捨，見 [資安事件應處生命週期](notes/03-incident-response.md)。
+4. **改善要驗收才算完成。** 套了規則，要查權限是否真的生效；備份顯示成功，還要在隔離環境實際還原一次。
+
+## 回報問題與授權
+
+內容有錯、連結失效，或發現沒有遮乾淨的資訊，請開 [Issue](https://github.com/and910805/incident-response-lab-notes/issues) 指出檔案和段落；敏感內容本身不要貼進 Issue。這個 repo 目前沒有附授權條款，轉載或改作前請先詢問。
