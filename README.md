@@ -3,10 +3,20 @@
 </p>
 
 <!-- header:start -->
-<h1 align="center">資安學習筆記｜Cybersecurity Field Notes</h1>
+<h1 align="center">資安學習筆記<br><sup>Cybersecurity Field Notes</sup></h1>
 <!-- header:end -->
 
-寫給正在學資安的人：系統強化、Windows 鑑識和雲端事件調查的筆記。兩個調查案例都寫明證據支持到哪裡、哪些結論還不能下。
+<p align="center">
+  這裡整理了系統強化、Windows 鑑識和雲端事件調查的學習筆記。<br>
+  兩個調查案例都寫明證據支持到哪裡、哪些結論還不能下。
+</p>
+
+<p align="center">
+  <a href="#閱讀路線"><strong>閱讀路線</strong></a> ·
+  <a href="#目錄">目錄</a> ·
+  <a href="#演練">演練</a> ·
+  <a href="#查表與範本">查表與範本</a>
+</p>
 
 *Study notes in Traditional Chinese on system hardening, Windows forensics and cloud incident investigation, plus CEH and RHCSA preparation. The two investigation cases are anonymized classroom exercises, not real incidents. Each one separates what the logs show, what that supports, and what is still unproven.*
 
