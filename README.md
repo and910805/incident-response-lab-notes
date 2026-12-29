@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/project-mark.svg" width="72" height="72" alt="Cybersecurity Field Notes 標誌">
+</p>
+
 <!-- header:start -->
 <h1 align="center">資安學習筆記｜Cybersecurity Field Notes</h1>
 <!-- header:end -->
